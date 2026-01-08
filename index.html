@@ -66,7 +66,7 @@
         }
 
         function fetchTableStatus() {
-            fetch(SCRIPT_URL)
+            fetch(`${SCRIPT_URL}?v=${new Date().getTime()}`)
                 .then(res => res.json())
                 .then(data => {
                     tableStatuses = data; // เก็บข้อมูลสถานะ
