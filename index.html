@@ -65,21 +65,23 @@
             fetchTableStatus();
         }
 
-        function fetchTableStatus() {
-            fetch(`${SCRIPT_URL}?v=${new Date().getTime()}`)
+function fetchTableStatus() {
+            // แก้ไข: เติม ?v=timestamp ต่อท้าย URL เพื่อบังคับโหลดข้อมูลใหม่ทุกครั้ง (แก้ปัญหา Cache)
+            const noCacheUrl = `${SCRIPT_URL}?v=${new Date().getTime()}`;
+            
+            fetch(noCacheUrl)
                 .then(res => res.json())
                 .then(data => {
-                    tableStatuses = data; // เก็บข้อมูลสถานะ
+                    tableStatuses = data; 
                     renderTables();
                     document.getElementById('loading').classList.add('hidden');
                     document.getElementById('tableContainer').classList.remove('hidden');
                 })
                 .catch(err => {
-                    console.error(err);
-                    alert("ไม่สามารถดึงข้อมูลโต๊ะได้");
+                    console.error("Fetch error:", err);
+                    // ถ้าโหลดไม่ได้ ให้แสดง Alert หรือจัดการตามความเหมาะสม
                 });
         }
-
         function renderTables() {
             const container = document.getElementById('tableContainer');
             let html = '';
