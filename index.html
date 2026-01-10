@@ -3,119 +3,242 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Booking</title>
+    <title>จองโต๊ะร้านอาหารกินหร่อยยยยย</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap');
-        body { font-family: 'Kanit', sans-serif; -webkit-tap-highlight-color: transparent; }
-        .selected-table { background-color: #16a34a !important; color: white !important; border-color: #16a34a !important; }
-        .booked-table { background-color: #ef4444 !important; color: white !important; cursor: not-allowed; opacity: 0.6; }
+        
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background-color: #1a2e35;
+            color: white;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Styles */
+        .table-seat {
+            background-color: #f0f0e0;
+            color: #1a2e35;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .selected-table { 
+            background-color: #16a34a !important;
+            color: white !important; 
+            transform: scale(1.05);
+            border: 2px solid white !important;
+        }
+        .booked-table { 
+            background-color: #ef4444 !important;
+            color: white !important; 
+            cursor: not-allowed; 
+            opacity: 0.5;
+            filter: grayscale(0.2);
+        }
+        .stage-area {
+            background: linear-gradient(180deg, #9333ea 0%, #f59e0b 100%);
+            border-radius: 8px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        
+        /* Bar Style */
+        .bar-box {
+            background-color: #ffffff;
+            color: #1a2e35;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 0.5rem;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        /* Parking Style */
+        .parking-area {
+            border: 3px solid #ef4444;
+            background-color: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: bold;
+            border-radius: 0.5rem;
+        }
+
+        /* ปรับ Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #1a2e35; }
+        ::-webkit-scrollbar-thumb { background: #4b6a70; border-radius: 10px; }
     </style>
 </head>
-<body class="bg-gray-50 h-screen flex flex-col">
+<body class="h-screen flex flex-col overflow-hidden">
 
-    <div class="bg-white p-4 shadow-sm sticky top-0 z-10 text-center">
-        <h1 class="text-xl font-bold text-gray-800">🍽️ เลือกโต๊ะที่ต้องการจอง</h1>
-    </div>
-
-    <div class="flex-1 overflow-y-auto p-4">
-        <div id="loading" class="text-center mt-10 text-gray-500">
-            กำลังโหลดสถานะโต๊ะ...
-        </div>
+    <div class="bg-[#264047] p-3 shadow-lg sticky top-0 z-20 flex items-center justify-center">
+        <div class="flex items-center gap-1">
         
-        <div id="tableContainer" class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 hidden">
+            <div class="w-20 h-20 rounded-full  flex items-center justify-center overflow-hidden ">
+                <img src="กินหร๊อย03-08.png" class="w-full h-full object-cover" alt="Logo"> 
             </div>
+            <h1 class="text-base md:text-xl font-bold text-white">จองโต๊ะร้านอาหาร</h1>
+        </div>
     </div>
 
-    <div id="bookingSheet" class="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-[0_-5px_20px_rgba(0,0,0,0.1)] transform translate-y-full transition-transform duration-300 z-50 p-6 pb-10">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-bold text-gray-800">จองโต๊ะ <span id="lblTableNo" class="text-green-600"></span></h3>
-            <button onclick="closeSheet()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+    <div class="flex-1 overflow-y-auto p-2 md:p-8 flex flex-col items-center">
+        
+        <div id="loading" class="text-center mt-20 text-gray-400 animate-pulse text-sm">
+            กำลังโหลด...
         </div>
 
-        <form onsubmit="event.preventDefault(); processBooking();" class="space-y-4">
-            <input type="text" id="name" placeholder="ชื่อผู้จอง" required class="w-full bg-gray-100 px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-green-500">
-            <input type="tel" id="phone" placeholder="เบอร์โทรศัพท์" required class="w-full bg-gray-100 px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-green-500">
-            <input type="datetime-local" id="time" required class="w-full bg-gray-100 px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-green-500 text-gray-600">
-            <button type="submit" id="submitBtn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl text-lg shadow-lg transition-all">ยืนยันการจอง</button>
+        <div id="mainLayout" class="hidden w-full max-w-5xl space-y-4 md:space-y-8">
+            
+            <div class="bg-[#354f52] p-3 md:p-6 rounded-2xl shadow-xl relative border border-[#4b6a70] mt-4">
+                <div class="absolute -top-3 left-4 bg-[#d9c588] text-[#1a2e35] px-3 py-0.5 rounded-full font-bold text-xs md:text-sm shadow-sm">
+                    ❄️ ห้องแอร์
+                </div>
+
+                <div class="flex flex-row gap-2 md:gap-6 mt-2">
+                    
+                    <div class="w-[30%] md:w-1/3 flex flex-col gap-2 md:gap-4 mt-[200px]">
+                        
+                        <div class="bar-box h-24 md:h-40 border-2 md:border-4 border-[#795548] text-sm md:text-2xl">
+                            🍹 BAR
+                        </div>
+                        <div class="flex justify-center p-2 border-t border-dashed border-gray-500/50">
+                             <div id="slot-9" class="w-full max-w-[180px]"></div>
+                        </div>
+                        
+                    </div>
+
+                    <div class="w-[70%] md:w-2/3 flex flex-col gap-2 md:gap-4">
+                        <div class="stage-area h-10 md:h-16 flex items-center justify-center text-white text-sm md:text-xl font-bold tracking-wider rounded border md:border-2 border-white/50">
+                            🎵 เวที
+                        </div>
+                        
+                        <div class="grid grid-cols-3 gap-2 md:gap-6 justify-items-center">
+                            <div id="slot-1" class="w-full"></div>
+                            <div id="slot-2" class="w-full"></div>
+                            <div id="slot-3" class="w-full"></div>
+                            <div id="slot-4" class="w-full"></div>
+                            <div id="slot-5" class="w-full"></div>
+                            <div id="slot-6" class="w-full"></div>
+                            <div></div> <div id="slot-8" class="w-full"></div>
+                            <div id="slot-7" class="w-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-[#3e5c60] p-3 md:p-6 rounded-2xl shadow-xl relative border border-[#4b6a70] mb-20">
+                <div class="absolute -top-3 right-4 bg-[#d9c588] text-[#1a2e35] px-3 py-0.5 rounded-full font-bold text-xs md:text-sm shadow-sm">
+                    🌳 นอกร้าน
+                </div>
+                
+                <div class="flex flex-row gap-3 md:gap-8 mt-4">
+                    <div class="parking-area w-[35%] md:w-1/3 min-h-[100px] text-sm md:text-xl">
+                        ที่จอดรถ
+                    </div>
+
+                    <div class="flex-1 flex justify-center items-center">
+                        <div class="grid grid-cols-2 gap-4 md:gap-12 w-full max-w-[200px] md:max-w-none">
+                            <div id="slot-11" class="w-full"></div>
+                            <div id="slot-10" class="w-full"></div>
+                            <div id="slot-14" class="w-full"></div>
+                            <div id="slot-12" class="w-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="bookingSheet" class="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-[0_-5px_30px_rgba(0,0,0,0.5)] transform translate-y-full transition-transform duration-300 z-50 p-6 pb-10 max-w-md mx-auto">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h3 class="text-lg font-bold text-gray-800">จองโต๊ะ <span id="lblTableNo" class="text-green-600 text-2xl"></span></h3>
+            </div>
+            <button onclick="closeSheet()" class="bg-gray-100 p-2 rounded-full hover:bg-gray-200">
+                <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <form onsubmit="event.preventDefault(); processBooking();" class="space-y-3">
+            <input type="text" id="name" placeholder="ชื่อผู้จอง" required class="w-full bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-green-500 text-black">
+            <input type="tel" id="phone" placeholder="เบอร์โทรศัพท์" required class="w-full bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-green-500 text-black">
+            <input type="datetime-local" id="time" required class="w-full bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl outline-none focus:ring-2 focus:ring-green-500 text-black">
+            
+            <button type="submit" id="submitBtn" class="w-full bg-[#1a2e35] text-white font-bold py-3 rounded-xl shadow-lg mt-2">
+                ยืนยันการจอง
+            </button>
         </form>
     </div>
 
-    <div id="overlay" onclick="closeSheet()" class="fixed inset-0 bg-black bg-opacity-40 hidden z-40"></div>
+    <div id="overlay" onclick="closeSheet()" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm hidden z-40"></div>
 
     <script>
-        // --- ⚙️ ตั้งค่า ---
         const LIFF_ID = "2008852653-NMn9sh6P"; 
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxM6vaLvhW0Z2S1hYCKcERwf3H14Ukx0Sk9WezymTkz6Y7T_Q__gqTklMXUt29vdl9S/exec"; 
-        const TABLE_COUNT = 14;
+        const TABLE_COUNT = 14; 
 
         let currentTable = null;
         let tableStatuses = [];
 
         async function main() {
-            // 1. Init LIFF
             try {
                 await liff.init({ liffId: LIFF_ID });
                 if (!liff.isLoggedIn() && liff.isInClient()) liff.login();
             } catch (err) { console.error(err); }
-
-            // 2. ดึงสถานะโต๊ะจาก Google Sheet
             fetchTableStatus();
         }
 
-function fetchTableStatus() {
-            // แก้ไข: เติม ?v=timestamp ต่อท้าย URL เพื่อบังคับโหลดข้อมูลใหม่ทุกครั้ง (แก้ปัญหา Cache)
+        function fetchTableStatus() {
             const noCacheUrl = `${SCRIPT_URL}?v=${new Date().getTime()}`;
-            
             fetch(noCacheUrl)
                 .then(res => res.json())
                 .then(data => {
                     tableStatuses = data; 
                     renderTables();
                     document.getElementById('loading').classList.add('hidden');
-                    document.getElementById('tableContainer').classList.remove('hidden');
+                    document.getElementById('mainLayout').classList.remove('hidden');
                 })
-                .catch(err => {
-                    console.error("Fetch error:", err);
-                    // ถ้าโหลดไม่ได้ ให้แสดง Alert หรือจัดการตามความเหมาะสม
-                });
+                .catch(err => Swal.fire('Error', 'โหลดข้อมูลไม่สำเร็จ', 'error'));
         }
-        function renderTables() {
-            const container = document.getElementById('tableContainer');
-            let html = '';
-            
-            // วนลูปสร้างปุ่มตามจำนวนโต๊ะ และเช็คสถานะจากข้อมูลที่ดึงมา
-            for (let i = 1; i <= TABLE_COUNT; i++) {
-                // หาข้อมูลของโต๊ะนี้ (ถ้าไม่มีข้อมูล ให้ถือว่าว่าง)
-                const statusData = tableStatuses.find(t => t.id === i);
-                const isBooked = statusData && statusData.status === 'booked';
-                
-                const btnClass = isBooked 
-                    ? 'booked-table border-red-200' 
-                    : 'bg-white border-gray-200 hover:border-green-500 hover:shadow-md';
-                
-                const onClick = isBooked ? '' : `onclick="openSheet(${i})"`;
-                const label = isBooked ? 'ไม่ว่าง' : `T-${i}`;
 
-                html += `
+        function renderTables() {
+            for (let i = 1; i <= TABLE_COUNT; i++) {
+                const statusData = tableStatuses.find(t => t.id === i);
+                let isBooked = false;
+                if (!Array.isArray(statusData)) {
+                     const found = tableStatuses.find(row => row[0] == i);
+                     if(found && found[1] === 'Booked') isBooked = true;
+                }
+
+                const btnClass = isBooked ? 'booked-table' : 'table-seat hover:bg-white cursor-pointer';
+                const onClick = isBooked ? '' : `onclick="openSheet(${i})"`;
+                const label = isBooked ? 'เต็ม' : `${i}`;
+                // ใช้ aspect-square เพื่อให้ปุ่มเป็นสี่เหลี่ยมจัตุรัสเสมอไม่ว่าจะย่อขยาย
+                const btnHtml = `
                     <button ${onClick} id="btn-${i}"
-                        class="aspect-square border-2 rounded-2xl flex flex-col items-center justify-center transition-all ${btnClass}">
-                        <span class="text-3xl mb-1">🪑</span>
-                        <span class="font-bold">${label}</span>
+                        class="w-full aspect-square rounded-lg md:rounded-xl flex flex-col items-center justify-center font-bold text-sm md:text-xl relative shadow-sm border border-transparent ${btnClass}">
+                        <img src="table.png" class="w-8 h-8 md:w-20 md:h-20 mb-1 object-contain opacity-90" />                        <span>${label}</span>
                     </button>
                 `;
+
+                const slot = document.getElementById(`slot-${i}`);
+                if (slot) slot.innerHTML = btnHtml;
             }
-            container.innerHTML = html;
         }
 
         function openSheet(tableNo) {
             currentTable = tableNo;
-            document.querySelectorAll('button').forEach(b => b.classList.remove('selected-table'));
-            document.getElementById(`btn-${tableNo}`).classList.add('selected-table');
+            document.querySelectorAll('button[id^="btn-"]').forEach(b => b.classList.remove('selected-table'));
+            const btn = document.getElementById(`btn-${tableNo}`);
+            if(btn) btn.classList.add('selected-table');
+
             document.getElementById('lblTableNo').innerText = tableNo;
-            
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             document.getElementById('time').value = now.toISOString().slice(0, 16);
@@ -137,59 +260,37 @@ function fetchTableStatus() {
         async function processBooking() {
             const submitBtn = document.getElementById('submitBtn');
             submitBtn.disabled = true;
-            submitBtn.innerText = "กำลังบันทึก...";
-
+            submitBtn.innerText = 'กำลังบันทึก...';
+            
             const name = document.getElementById('name').value;
             const phone = document.getElementById('phone').value;
             const time = document.getElementById('time').value;
 
-            const bookingData = { tableNo: currentTable, name, phone, time };
-
-            // 1. ส่งข้อมูลไปบันทึกที่ Google Sheet (POST)
             try {
                 const response = await fetch(SCRIPT_URL, {
                     method: 'POST',
-                    body: JSON.stringify(bookingData)
+                    body: JSON.stringify({ tableNo: currentTable, name, phone, time })
                 });
                 const result = await response.json();
 
                 if (result.status === 'success') {
-                    // 2. ถ้าบันทึกสำเร็จ -> ส่งข้อความเข้า LINE
                     await sendLineMessage(name, phone, time);
-                    
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'จองสำเร็จ!',
-                        text: 'ระบบได้ส่งข้อมูลการจองเรียบร้อยแล้ว',
-                        timer: 2000,
-                        showConfirmButton: false
-                    }).then(() => {
-                        liff.closeWindow();
-                    });
-
+                    Swal.fire({ icon: 'success', title: 'จองสำเร็จ!', timer: 2000, showConfirmButton: false }).then(() => liff.closeWindow());
                 } else {
-                    Swal.fire('ขออภัย', result.message || 'จองไม่สำเร็จ', 'error');
-                    submitBtn.disabled = false;
-                    submitBtn.innerText = "ยืนยันการจอง";
+                    throw new Error(result.message);
                 }
-
             } catch (error) {
-                console.error(error);
-                Swal.fire('Error', 'เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+                Swal.fire('Error', 'บันทึกไม่สำเร็จ', 'error');
                 submitBtn.disabled = false;
                 submitBtn.innerText = "ยืนยันการจอง";
             }
         }
 
         async function sendLineMessage(name, phone, time) {
+            if (!liff.isInClient()) return;
             const d = new Date(time);
-            const dateStr = d.toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'2-digit'});
-            const timeStr = d.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
-            const msg = `📌 จองโต๊ะ ${currentTable}\nชื่อ: ${name}\nโทร: ${phone}\nเวลา: ${dateStr} ${timeStr}`;
-
-            if (liff.isInClient()) {
-                await liff.sendMessages([{ type: 'text', text: msg }]);
-            }
+            const msg = `✅ จองโต๊ะ ${currentTable}\n👤 ${name}\n📞 ${phone}\n📅 ${d.toLocaleDateString('th-TH', {day:'numeric', month:'short'})} ${d.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'})}`;
+            try { await liff.sendMessages([{ type: 'text', text: msg }]); } catch (err) {}
         }
 
         main();
