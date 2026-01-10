@@ -181,9 +181,10 @@
 
 <script>
         const LIFF_ID = "2008852653-NMn9sh6P"; 
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxM6vaLvhW0Z2S1hYCKcERwf3H14Ukx0Sk9WezymTkz6Y7T_Q__gqTklMXUt29vdl9S/exec"; 
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxM6vaLvhW0Z2S1hYCKcERwf3H14Ukx0Sk9WezymTkz6Y7T_Q__gqTklMXUt29vdl9S/exec"; // 🔴 URL ของคุณ
         const TABLE_COUNT = 14; 
 
+        // ✅ ตัวแปร Global (ต้องประกาศไว้บนสุด ห้ามมี let ในฟังก์ชันอื่นมาทับ)
         let currentTable = null;
         let tableStatuses = [];
 
@@ -213,17 +214,17 @@
                 const statusData = tableStatuses.find(t => t.id === i);
                 let isBooked = false;
                 
-                // ตรวจสอบทั้งแบบ Object {id:1, status:'booked'} และ Array [1, 'Booked']
                 if (statusData && statusData.status === 'booked') isBooked = true;
+                // เผื่อกรณีข้อมูลมาเป็น Array
                 if (!isBooked && !Array.isArray(statusData)) {
-                     // Fallback for Array structure [id, status]
                      const found = tableStatuses.find(row => row[0] == i);
                      if(found && found[1] === 'Booked') isBooked = true;
                 }
 
                 const btnClass = isBooked ? 'booked-table' : 'table-seat hover:bg-white cursor-pointer';
+                // ✅ ส่งค่า i เข้าไปตรงๆ
                 const onClick = isBooked ? '' : `onclick="openSheet(${i})"`;
-                const label = isBooked ? 'ถูกจองเเล้วครับ' : `${i}`;
+                const label = isBooked ? 'เต็ม' : `${i}`;
                 
                 const btnHtml = `
                     <button ${onClick} id="btn-${i}"
@@ -239,7 +240,12 @@
         }
 
         function openSheet(tableNo) {
-            currentTable = tableNo;
+            // ✅ แก้ไข: ห้ามมีคำว่า let หน้า currentTable เด็ดขาด!
+            currentTable = tableNo; 
+            
+            console.log("Selected Table:", currentTable); // เช็คใน Console ว่าเลขขึ้นไหม
+
+            // Highlight ปุ่มที่เลือก
             document.querySelectorAll('button[id^="btn-"]').forEach(b => b.classList.remove('selected-table'));
             const btn = document.getElementById(`btn-${tableNo}`);
             if(btn) btn.classList.add('selected-table');
@@ -256,14 +262,27 @@
         function closeSheet() {
             document.getElementById('overlay').classList.add('hidden');
             document.getElementById('bookingSheet').classList.add('translate-y-full');
+            
+            // เอา Highlight ออก
             if(currentTable) {
                 const btn = document.getElementById(`btn-${currentTable}`);
                 if(btn) btn.classList.remove('selected-table');
             }
+            
+            // ✅ รีเซ็ตค่าหลังจากปิดหน้าต่างเท่านั้น
             currentTable = null;
         }
 
         async function processBooking() {
+            // 🛡️ ป้องกัน 1: ดึงค่าใส่ตัวแปร Local ไว้ก่อน กันค่าหาย
+            const selectedTable = currentTable; 
+            
+            // 🛡️ ป้องกัน 2: เช็คว่ามีเลขโต๊ะไหม ถ้าไม่มีให้หยุด
+            if (!selectedTable) {
+                Swal.fire('Error', 'ไม่พบหมายเลขโต๊ะ กรุณาเลือกใหม่อีกครั้ง', 'error');
+                return;
+            }
+
             const submitBtn = document.getElementById('submitBtn');
             submitBtn.disabled = true;
             submitBtn.innerText = 'กำลังบันทึก...';
@@ -272,49 +291,57 @@
             const phone = document.getElementById('phone').value;
             const time = document.getElementById('time').value;
 
+            // ⚠️ ห้ามสั่ง closeSheet() ตรงนี้ เพราะมันจะไปล้างค่า currentTable เป็น null
+
             try {
+                // ส่งค่า selectedTable แทน currentTable เพื่อความชัวร์
                 const response = await fetch(SCRIPT_URL, {
                     method: 'POST',
-                    body: JSON.stringify({ tableNo: currentTable, name, phone, time })
+                    body: JSON.stringify({ 
+                        action: 'book', // ระบุ action ให้ชัดเจน
+                        tableNo: selectedTable, // ใช้ตัวแปรที่ดึงมา
+                        name, phone, time 
+                    })
                 });
                 const result = await response.json();
 
                 if (result.status === 'success') {
-                    
-                    // 🟢 3. อัปเดต UI ทันที (ไม่ต้องรอรีเฟรช)
-                    // เปลี่ยนสถานะในตัวแปร local
-                    const targetIndex = tableStatuses.findIndex(t => t.id === currentTable);
+                    // อัปเดต UI
+                    const targetIndex = tableStatuses.findIndex(t => t.id === selectedTable);
                     if (targetIndex !== -1) {
                          tableStatuses[targetIndex].status = 'booked';
-                    } else {
-                        // กรณีหาไม่เจอ หรือข้อมูลเป็น Array
-                        const arrIndex = tableStatuses.findIndex(row => row[0] == currentTable);
-                        if(arrIndex !== -1) tableStatuses[arrIndex][1] = 'Booked';
+                         tableStatuses[targetIndex].name = name; // อัปเดตชื่อใน frontend ด้วย
+                         tableStatuses[targetIndex].phone = phone;
+                         tableStatuses[targetIndex].time = time;
                     }
                     
-                    renderTables(); // วาดปุ่มใหม่ให้เป็นสีแดง
-                    closeSheet();   // ปิดหน้าจอจอง
+                    renderTables(); 
+                    closeSheet(); // ✅ ปิดหน้าต่าง "หลังจาก" ส่งข้อมูลเสร็จแล้ว
 
-                    await sendLineMessage(name, phone, time);
-                    Swal.fire({ icon: 'success', title: 'จองสำเร็จ!', timer: 2000, showConfirmButton: false }).then(() => {
-                        // liff.closeWindow(); // เปิดบรรทัดนี้ถ้าต้องการปิด LIFF เลย
+                    await sendLineMessage(name, phone, time, selectedTable);
+                    
+                    Swal.fire({ 
+                        icon: 'success', 
+                        title: 'จองสำเร็จ!', 
+                        timer: 2000, 
+                        showConfirmButton: false 
                     });
 
                 } else {
                     throw new Error(result.message);
                 }
             } catch (error) {
-                Swal.fire('Error', 'บันทึกไม่สำเร็จ หรือมีคนจองตัดหน้า', 'error');
+                Swal.fire('Error', error.message || 'บันทึกไม่สำเร็จ', 'error');
                 submitBtn.disabled = false;
                 submitBtn.innerText = "ยืนยันการจอง";
-                fetchTableStatus(); // โหลดข้อมูลใหม่เผื่อสถานะเปลี่ยน
+                fetchTableStatus(); // โหลดใหม่เผื่อสถานะเปลี่ยน
             }
         }
 
-        async function sendLineMessage(name, phone, time) {
+        async function sendLineMessage(name, phone, time, tableNo) {
             if (!liff.isInClient()) return;
             const d = new Date(time);
-            const msg = `✅ จองโต๊ะ ${currentTable}\n👤 ${name}\n📞 ${phone}\n📅 ${d.toLocaleDateString('th-TH', {day:'numeric', month:'short'})} ${d.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'})}`;
+            const msg = `✅ จองโต๊ะ ${tableNo}\n👤 ${name}\n📞 ${phone}\n📅 ${d.toLocaleDateString('th-TH', {day:'numeric', month:'short'})} ${d.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'})}`;
             try { await liff.sendMessages([{ type: 'text', text: msg }]); } catch (err) {}
         }
 
